@@ -1,0 +1,8 @@
+google-cloud-aiplatform
+vertexai
+pyyaml
+rich
+pytest
+ruamel.yaml
+ansible-lint
+yamllint

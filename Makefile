@@ -1,22 +1,49 @@
-.PHONY: setup local build push deploy
+SHELL := /bin/bash
+VENV := .venv
+PY := $(VENV)/bin/python
+PIP := $(VENV)/bin/pip
+PYTHONPATH := packages
 
-setup:
-	cd packages/agent && npm ci
-	cd packages/services/parser-py && pip install -e .
+.PHONY: venv install run test fmt lint clean
 
-local:
-	docker compose -f infra/local/docker-compose.yml up --build
+venv:
+	python3 -m venv $(VENV)
 
-build:
-	docker build -t $(GCP_REGION)-docker.pkg.dev/$(GCP_PROJECT_ID)/$(AR_REPO)/agent:dev packages/agent
-	docker build -t $(GCP_REGION)-docker.pkg.dev/$(GCP_PROJECT_ID)/$(AR_REPO)/parser:dev packages/services/parser-py
+install: venv
+	$(PY) -m pip install --upgrade pip
+	$(PIP) install -r requirements.txt
 
-push:
-	gcloud auth configure-docker $(GCP_REGION)-docker.pkg.dev -q
-	docker push $(GCP_REGION)-docker.pkg.dev/$(GCP_PROJECT_ID)/$(AR_REPO)/agent:dev
-	docker push $(GCP_REGION)-docker.pkg.dev/$(GCP_PROJECT_ID)/$(AR_REPO)/parser:dev
+run:
+	PYTHONPATH=$(PYTHONPATH) $(PY) -m refactor_agent
 
-deploy:
-	gcloud run deploy parser-py --image $(GCP_REGION)-docker.pkg.dev/$(GCP_PROJECT_ID)/$(AR_REPO)/parser:dev --region $(GCP_REGION) --allow-unauthenticated
-	PARSER_URL=$(gcloud run services describe parser-py --region $(GCP_REGION) --format='value(status.url)'); \
-	gcloud run deploy agent-refactor --image $(GCP_REGION)-docker.pkg.dev/$(GCP_PROJECT_ID)/$(AR_REPO)/agent:dev --region $(GCP_REGION) --allow-unauthenticated --set-env-vars PARSER_URL=$$PARSER_URL
+test:
+	PYTHONPATH=$(PYTHONPATH) $(PY) -m pytest -v
+
+fmt:
+	-$(PIP) install ruff >/dev/null 2>&1 || true
+	$(VENV)/bin/ruff check --fix packages
+
+lint:
+	$(VENV)/bin/ruff check packages
+
+clean:
+	rm -rf $(VENV) .pytest_cache **/__pycache__
+
+clone:
+	mkdir -p $(WORK)
+	cd $(WORK) && git clone git@bitbucket.org:banco_ripley/bancoripleyperu-riskengine-scripts-download-input-pccm.git || true
+
+plan:
+	PYTHONPATH=$(PYTHONPATH) $(PY) -m refactor_agent --repo $(TARGET) --plan
+
+apply:
+	PYTHONPATH=$(PYTHONPATH) $(PY) -m refactor_agent --repo $(TARGET) --apply
+
+branch:
+	cd $(TARGET) && git checkout -b refactor/ansible-auto || true
+
+patch:
+	cd $(TARGET) && git apply --check outputs/patchset.diff
+
+pr:
+		@echo "Crear PR requiere credenciales/API Bitbucket. Haz: git push -u origin refactor/ansible-auto y crea PR en UI."
