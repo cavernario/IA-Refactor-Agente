@@ -1,0 +1,17 @@
+name: refactor-explainer
+version: 0.1.0
+model:
+  provider: ${MODEL_PROVIDER}
+  name: ${MODEL_NAME}
+policy:
+  file_read_limit_mb: 25
+  network_access: true
+memory:
+  type: in-memory
+skills:
+  - id: analyzeRepo
+    input: { repo_url: string }
+    output: { summary: string }
+  - id: generateReport
+    input: { analysis: any, repo_url: string }
+    output: { md: string, changeset: string[] }

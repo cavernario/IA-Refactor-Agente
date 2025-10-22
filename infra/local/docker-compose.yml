@@ -1,0 +1,14 @@
+version: "3.9"
+services:
+  parser:
+    build: ../../packages/services/parser-py
+    environment:
+      - PORT=8080
+    ports: ["8081:8080"]
+  agent:
+    build: ../../packages/agent
+    environment:
+      - PARSER_URL=http://parser:8080
+      - PORT=8080
+    ports: ["8080:8080"]
+    depends_on: [parser]

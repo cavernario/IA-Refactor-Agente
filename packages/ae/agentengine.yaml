@@ -1,0 +1,16 @@
+apiVersion: ae/v1
+kind: Agent
+metadata:
+  name: refactor-explainer-demo
+spec:
+  routes:
+    - name: explain
+      method: POST
+      path: /ae/explain
+    - name: refactorPlan
+      method: POST
+      path: /ae/refactor/plan
+  upstream:
+    url: ${AGENT_URL}
+  auth:
+    type: none
